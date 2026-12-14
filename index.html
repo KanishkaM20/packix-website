@@ -26,7 +26,37 @@ section{padding:70px 0}.section-heading{text-align:center;margin-bottom:35px}.se
 @media(max-width:850px){.hero-content,.about-content{grid-template-columns:1fr}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.variant-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.navbar{align-items:center;flex-direction:row;flex-wrap:wrap}.brand{font-size:24px}.hero{padding:60px 0}.products,.variant-grid{grid-template-columns:1fr}section{padding:50px 0}.outline{margin:10px 0 0}.catalogue,.order-panel{padding:16px}.customer-form{grid-template-columns:1fr}.full{grid-column:auto}.order-table th,.order-table td{padding:6px 3px;font-size:11px}}
 
-.portal-intro{background:var(--cream);padding:48px 0 42px}.portal-intro p{font-size:16px;line-height:1.7}.hero.hero-image{background:none;padding:0;color:inherit}
+.portal-intro{
+  position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#fbf8f1 0%,#f4ead5 55%,#fffdf8 100%);
+  padding:58px 0 52px;border-bottom:1px solid #eadfc9;
+}
+.portal-intro:before{
+  content:"";position:absolute;width:330px;height:330px;border-radius:50%;
+  right:-95px;top:-145px;background:radial-gradient(circle,#e8bd6866,transparent 68%);
+}
+.portal-intro:after{
+  content:"";position:absolute;width:210px;height:210px;border-radius:50%;
+  right:115px;bottom:-145px;background:radial-gradient(circle,#10213b12,transparent 70%);
+}
+.portal-intro .container{position:relative;z-index:1}
+.portal-intro .eyebrow{
+  display:inline-block;background:#10213b;color:#e8bd68!important;
+  padding:7px 12px;border-radius:30px;letter-spacing:2px;font-size:11px;
+}
+.portal-intro h1{max-width:720px;font-weight:900;letter-spacing:-1px}
+.portal-intro p{font-size:16px;line-height:1.8;max-width:680px}
+.portal-intro .button{
+  margin-top:18px;box-shadow:0 7px 18px #c7973830;
+  transition:transform .2s,box-shadow .2s;
+}
+.portal-intro .button:hover{transform:translateY(-2px);box-shadow:0 10px 22px #c7973845}
+.portal-intro .portal-points{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.portal-intro .portal-points span{
+  background:#ffffffc9;border:1px solid #e8dfcf;border-radius:8px;
+  padding:8px 12px;color:#253149;font-size:12px;font-weight:700;
+}
+.hero.hero-image{background:none;padding:0;color:inherit}
 .hero-image .container{max-width:none;width:100%;padding:0}
 .hero-banner-image{display:block;width:100%;height:auto;max-height:650px;object-fit:cover}
 @media(max-width:700px){
@@ -69,7 +99,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     <span class="eyebrow" style="color:#9b762e">PACKIX ORDER PORTAL</span>
     <h1 style="color:var(--navy);font-size:clamp(30px,4vw,46px);margin:10px 0">Place Your Packaging Order</h1>
     <p style="color:var(--muted);max-width:680px">Select the products and quantities you need, add your delivery details, and send your order to PACKIX through WhatsApp.</p>
-    <a class="button" href="#products" style="margin-top:18px">Start Order</a>
+    <a class="button" href="#products" style="margin-top:18px">Start Order &nbsp; →</a><div class="portal-points"><span>✓ Easy Product Selection</span><span>✓ Quantity &amp; Total Calculator</span><span>✓ WhatsApp Order</span></div>
   </div>
 </section>
 <section id="products"><div class="container"><div class="section-heading"><span>What we offer</span><h2>Our Packaging Products</h2><p>Choose a category to view product sizes, pack quantities and PACKIX-set prices. Select the quantity you need to see your total.</p></div>
