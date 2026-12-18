@@ -72,6 +72,7 @@ section{padding:70px 0}.section-heading{text-align:center;margin-bottom:35px}.se
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 // PACKIX public website connection. Publishable key is safe for browser use;
 // database Row Level Security must allow public SELECT on active products.
@@ -186,7 +187,53 @@ function renderOrder(){const target=document.getElementById('orderContents');if(
 function getOrderData(){const name=document.getElementById('customerName').value.trim(),phone=document.getElementById('customerPhone').value.trim(),address=document.getElementById('customerAddress').value.trim(),notes=document.getElementById('customerNotes').value.trim();if(!orderItems.length){alert('Please add at least one product to your order.');return null}if(!name||!phone||!address){alert('Please enter your name, contact number and delivery address.');return null}return{name,phone,address,notes,items:orderItems}}
 function orderText(d){return 'PACKIX ORDER REQUEST\n\nCustomer: '+d.name+'\nContact: '+d.phone+'\nDelivery address: '+d.address+'\n\nProducts:\n'+d.items.map((i,n)=>`${n+1}. ${i.name} (${i.category}) — ${i.size}, ${i.type}, pack of ${i.pack} — Price per pack: ${money(i.unitPrice)} — Number of packs: ${i.quantity} — Line total: ${money(i.unitPrice*i.quantity)}`).join('\n')+'\n\nTotal packs: '+d.items.reduce((s,i)=>s+i.quantity,0)+'\nGRAND TOTAL: '+money(d.items.reduce((s,i)=>s+i.unitPrice*i.quantity,0))+(d.notes?'\nAdditional notes: '+d.notes:'')+'\n\nThank you for your order.'}
 function sendOrderWhatsApp(){const d=getOrderData();if(d)window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(orderText(d)),'_blank','noopener,noreferrer')}
-function downloadOrderPDF(){const d=getOrderData();if(!d)return;const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to create the order PDF.');return}const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const rows=d.items.map(i=>`<tr><td>${e(i.name)}</td><td>${e(i.category)}</td><td>${e(i.size)} / ${e(i.type)}</td><td>${i.pack}</td><td>${money(i.unitPrice)}</td><td>${i.quantity}</td><td>${money(i.unitPrice*i.quantity)}</td></tr>`).join('');const grandTotal=d.items.reduce((s,i)=>s+i.unitPrice*i.quantity,0);w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PACKIX Order</title><style>body{font-family:Arial;padding:30px;color:#10213b}h1{color:#10213b}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{border:1px solid #ddd;padding:9px;text-align:left;font-size:12px}th{background:#fbf8f1}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.notes{white-space:pre-wrap}@media print{body{padding:10px}}</style></head><body><h1>PACKIX - ORDER REQUEST</h1><p>Date: ${e(new Date().toLocaleDateString())}</p><p><b>Customer:</b> ${e(d.name)}<br><b>Contact:</b> ${e(d.phone)}<br><b>Delivery address:</b><br>${e(d.address).replace(/\n/g,'<br>')}</p><table><tr><th>Product</th><th>Category</th><th>Size / Type</th><th>Pack size</th><th>Price per pack</th><th>Number of packs</th><th>Line total</th></tr>${rows}</table><p><b>Total packs:</b> ${d.items.reduce((s,i)=>s+i.quantity,0)}</p><p class="total">GRAND TOTAL: ${money(grandTotal)}</p>${d.notes?'<p class="notes"><b>Notes:</b> '+e(d.notes)+'</p>':''}<p>PACKIX — Smart Packaging Essentials</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+
+async function downloadOrderPDF(){
+ const d=getOrderData(); if(!d)return;
+ if(typeof html2pdf==='undefined'){alert('PDF library could not load. Please check your internet connection and try again.');return;}
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const total=d.items.reduce((sum,i)=>sum+i.unitPrice*i.quantity,0);
+ const invoiceNo='PKX-'+Date.now().toString().slice(-8);
+ const date=new Date().toLocaleDateString('en-GB');
+ const rows=d.items.map((i,n)=>`<tr>
+   <td class="center">${String(n+1).padStart(2,'0')}</td>
+   <td><b>${esc(i.name)}</b><small>${esc(i.size)} · ${esc(i.type)} — Pack of ${Number(i.pack)||1}</small></td>
+   <td class="center">${Number(i.quantity)||0}</td>
+   <td class="right">${Number(i.unitPrice).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+   <td class="right">${(i.unitPrice*i.quantity).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+ </tr>`).join('');
+ const host=document.createElement('div');
+ host.innerHTML=`<div class="invoice">
+ <div class="top"><div><div class="logo">PACKI<span>X</span></div><div class="tag">SMART PACKAGING ESSENTIALS</div></div>
+ <div class="invtitle"><h1>ORDER</h1><b>ORDER NO:</b> ${invoiceNo}<br><b>DATE:</b> ${date}</div></div>
+ <div class="company"><b>PACKIX — Smart Packaging Essentials</b><br>No. 306, Indurannavila, Dikkumbura, Ahangama, Sri Lanka<br>Tel: +94 71 98 48 358 | Email: packixsl@gmail.com</div>
+ <div class="rule"></div>
+ <div class="details"><div class="bill"><strong>BILL TO</strong><h3>${esc(d.name)}</h3><p>${esc(d.phone)}</p><p>${esc(d.address).replace(/\n/g,'<br>')}</p></div>
+ <div class="delivery"><h3>ORDER &amp; DELIVERY INFO</h3><p><b>Delivery Method:</b> PACKIX Delivery / To be confirmed</p><p><b>Payment Terms:</b> To be confirmed</p><p><b>Currency:</b> LKR (Rs.)</p></div></div>
+ <table><thead><tr><th>#</th><th>ITEM &amp; PACKAGING DESCRIPTION</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL</th></tr></thead><tbody>${rows}</tbody></table>
+ <div class="lower"><div class="bank"><h3>BANK &amp; PAYMENT DETAILS</h3><p><b>Account Name:</b> Kanishka Madhusanka</p><p><b>Bank &amp; Branch:</b> CommercialBank — Koggala</p><p><b>Account Number:</b> 8008656908</p></div>
+ <div class="summary"><div><b>Subtotal</b><b>${total.toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><div><b>Discount (0%)</b><b>0.00</b></div><div><b>Delivery Charge</b><b>0.00</b></div><div class="grand"><b>TOTAL DUE (LKR)</b><b>${total.toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div></div></div>
+ ${d.notes?`<div class="notes"><b>Customer Notes:</b> ${esc(d.notes)}</div>`:''}
+ <div class="terms"><b>Notes &amp; Terms:</b> This document is an order summary, not a tax invoice. Final delivery charges and payment arrangements will be confirmed by PACKIX. Thank you for choosing <b>PACKIX — Smart Packaging Essentials.</b></div>
+ <div class="sign"><div>____________________________<br>Customer Signature &amp; Stamp</div><div>____________________________<br>Authorized Signatory — PACKIX</div></div>
+ </div>`;
+ const style=document.createElement('style');
+ style.textContent=`.invoice{width:794px;padding:42px 48px;background:#fff;color:#253149;font:14px Arial,sans-serif;line-height:1.45}
+ .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:38px}.logo{font-size:39px;font-weight:900;letter-spacing:2px;color:#10213b;line-height:1}.logo span{color:#c79738}.tag{font-size:8px;letter-spacing:1.5px;color:#68748a;margin-top:4px}
+ .invtitle{text-align:right;color:#17253a;font-size:12px;line-height:1.9}.invtitle h1{font-size:37px;letter-spacing:2px;margin:0 0 7px;color:#10213b}
+ .company{font-size:13px;line-height:1.8}.rule{height:3px;background:#10213b;margin:12px 0 24px}
+ .details{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:23px}.bill,.delivery{padding:4px 0 4px 15px;border-left:4px solid #c79738;min-height:100px}.delivery{border-left-color:#10213b}.bill strong{color:#c79738;letter-spacing:1px}.bill h3{font-size:17px;margin:7px 0}.delivery h3{font-size:14px;letter-spacing:.7px;margin:0 0 8px;color:#10213b}.details p{margin:2px 0}
+ table{width:100%;border-collapse:collapse;font-size:12px}th{background:#10213b;color:white;padding:12px 9px;text-align:left;letter-spacing:.4px}td{padding:13px 9px;border-bottom:1px solid #d7dee7;vertical-align:top}td small{display:block;color:#68748a;font-size:10px}.center{text-align:center}.right{text-align:right}
+ .lower{display:grid;grid-template-columns:1.2fr 1fr;gap:25px;margin-top:42px;align-items:start}.bank h3{font-size:13px;margin:0 0 12px;color:#10213b}.bank p{margin:3px 0;font-size:12px}.summary>div{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #d7dee7;font-size:12px}.summary .grand{background:#10213b;color:white;padding:13px 10px;font-size:15px}.summary .grand b:last-child{color:#f0c77c}
+ .notes{font-size:11px;margin-top:18px}.terms{border-top:1px solid #d7dee7;margin-top:18px;padding-top:12px;font-size:11px;line-height:1.6}.sign{display:flex;justify-content:space-between;margin-top:46px;font-size:11px}.sign div{width:42%;line-height:2}
+ `;
+ host.appendChild(style); document.body.appendChild(host);
+ try{
+   await html2pdf().set({margin:0,filename:`PACKIX-${invoiceNo}.pdf`,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['avoid-all','css','legacy']}}).from(host.querySelector('.invoice')).save();
+ }catch(err){console.error('PACKIX PDF error:',err);alert('Could not create PDF. Please try again.');}
+ finally{host.remove();}
+}
+
 function clearOrder(){if(orderItems.length&&confirm('Clear all items from your order?')){orderItems=[];renderOrder()}}
 </script>
 
